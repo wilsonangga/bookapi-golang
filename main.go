@@ -27,12 +27,15 @@ func main() {
 	
 	repo := repository.NewPostgresBookRepository(db)
 	bookHandler := handler.NewBookHandler(repo)
-	authHandler := handler.NewAuthHandler(cfg.JWTSecret)
+
+	userRepo := repository.NewPostgresUserRepository(db)
+	authHandler := handler.NewAuthHandler(userRepo, cfg.JWTSecret)
 
 	authMiddleware := middleware.Auth(cfg.JWTSecret)
 
 	// Login TIDAK di-protect - orang harus bisa akses ini buat DAPAT token.
 	http.HandleFunc("/login", authHandler.Login)
+	http.HandleFunc("/register", authHandler.Register)
 
 	// Endpoint books DI-PROTECT - dibungkus authMiddleware.
 	http.Handle("/books", authMiddleware(http.HandlerFunc(bookHandler.HandleBooks)))
